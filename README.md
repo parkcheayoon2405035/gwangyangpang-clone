@@ -1,7 +1,11 @@
 # 광양행운팡팡 사이트 복제 · 다국어 · 챗봇
 
-의뢰받은 **광양행운팡팡**(www.gwangyangpang.com) 사이트를 통째로 받아와서 로컬에서 그대로 띄우고,
+의뢰받은 **광양행운팡팡**(운영: www.gwangyangpang.kr) 사이트를 통째로 받아와서 로컬에서 그대로 띄우고,
 그 위에 **다국어(영어·일본어·중국어)** 와 **이용가이드 챗봇**을 붙인 작업물입니다.
+
+> 🔎 **주소 두 개 (12/01 확인)**: 실제 운영 사이트는 **www.gwangyangpang.kr**, 우리가 복제한 곳은 같은 코드의 개발용 사이트 **www.gwangyangpang.com** (제목 "광양행운팡팡(개발용)").
+> 첫 화면 코드는 제목 한 줄 빼고 똑같다. 운영 사이트에는 복제본에 없는 가맹점 소개(`shop_s1`)·결제(`com`)·가게주인 확인(`sell`) 화면이 더 있다.
+> 우리 스크립트는 두 주소 모두에서 원래 기능을 건드리지 않는다 (`js/site-fixes.js`).
 
 > 📄 **의뢰처용 요약**: 원래 사이트에서 무엇이 달라졌는지, 서버·DB 가 없어 하지 못한 것 → [의뢰처_안내.md](의뢰처_안내.md)
 >
@@ -114,7 +118,7 @@ python -m http.server 8125
 - 주소: https://parkcheayoon2405035.github.io/gwangyangpang-clone/intro__num_D604B24477545F5C60502405576165.html (언어 선택 첫 화면)
 - 처음 한 번만: 저장소 **Settings → Pages → Source = GitHub Actions** (저장소가 Public 이어야 무료로 됨)
 - 배포본에만 검색 차단(`noindex`)을 넣는다 → 진짜 사이트로 오해받지 않게. 저장소 파일은 그대로라 실서버용 파일에는 영향 없음
-- 서버(PHP·DB)가 없어서 참여·인증·포인트 조회는 "시연용 사이트" 안내창이 뜬다. 실제 주소(gwangyangpang.com)에서는 원래 기능 그대로
+- 서버(PHP·DB)가 없어서 참여·인증·포인트 조회는 "시연용 사이트" 안내창이 뜬다. 실제 주소(운영 gwangyangpang.kr · 개발용 .com)에서는 원래 기능 그대로
 
 ---
 
@@ -205,7 +209,7 @@ urlmap.json      원래 주소 ↔ 로컬 파일 이름 대응표
 사이트를 다시 받아올 때:
 
 ```bash
-python tools/crawl2.py "http://www.gwangyangpang.com/intro.html?num=D604B24477545F5C60502405576165" . 500
+python tools/crawl2.py "http://www.gwangyangpang.com/intro.html?num=D604B24477545F5C60502405576165" . 500   # 개발용 사이트(.com) 기준
 python tools/build2.py .
 python tools/apply_i18n.py site
 python tools/apply_renewal.py site
