@@ -73,13 +73,31 @@
       if (typeof window.err_msg_layer === 'function') window.err_msg_layer(DEMO_MSG);
       else alert(DEMO_MSG);
     };
+    // 참여 폼(동의 및 당첨확인)은 안내창 대신 룰렛 → 포인트 받기 → 저장 안내 시연 화면 (js/lucky-demo.js)
+    // 이 파일과 같은 폴더의 lucky-demo.js 를 그때 불러온다. 못 불러오면 원래 안내창.
+    var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
+    var isEntryForm = function (form) {
+      return !!form && form.id === 'send_form' && /view\.html/i.test(form.getAttribute('action') || '');
+    };
+    var luckyDemo = function () {
+      if (window.LuckyDemo) { window.LuckyDemo.start(); return; }
+      var s = document.createElement('script');
+      s.src = SELF_SRC ? SELF_SRC.replace(/site-fixes\.js(\?.*)?$/, 'lucky-demo.js') : 'js/lucky-demo.js';
+      s.onload = function () { if (window.LuckyDemo) window.LuckyDemo.start(); else demoNotice(); };
+      s.onerror = demoNotice;
+      document.head.appendChild(s);
+    };
+    var onDemoSubmit = function (form) {
+      if (isEntryForm(form)) luckyDemo();
+      else demoNotice();
+    };
     var nativeSubmit = HTMLFormElement.prototype.submit;
     HTMLFormElement.prototype.submit = function () {
-      if (String(this.method).toLowerCase() === 'post') { demoNotice(); return; }
+      if (String(this.method).toLowerCase() === 'post') { onDemoSubmit(this); return; }
       return nativeSubmit.apply(this, arguments);
     };
     document.addEventListener('submit', function (e) {
-      if (e.target && String(e.target.method).toLowerCase() === 'post') { e.preventDefault(); demoNotice(); }
+      if (e.target && String(e.target.method).toLowerCase() === 'post') { e.preventDefault(); onDemoSubmit(e.target); }
     }, true);
     var hookAjax = function () {
       if (hookAjax.done || !window.jQuery || !window.jQuery.ajaxPrefilter) return;

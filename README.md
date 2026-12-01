@@ -21,6 +21,7 @@
 | 11/20 | parkcheayoon2405035 | 전체 재검수(472화면·링크 9,026개): 추적 코드 제거, 주소 링크 72곳, 외국어 제목 잘림, 챗봇 버튼 겹침 | `integration` |
 | 11/21 | jeongit1256 | 챗봇 오답 4개 수정(Wi-Fi·can't 인식) | `integration` |
 | 11/24 | jeongit1256 · parkcheayoon2405035 | 시연용 안내창(실제 주소에서는 원래 기능), 사이트 아이콘, 글꼴 https, GitHub Pages 시연 사이트, 의뢰처 안내 문서 | PR #5 → `main` |
+| 12/01 | parkcheayoon2405035 | 의뢰처 요청: 참여 후 행운 룰렛(10,000에서 멈춤) → 당첨 티켓 → 포인트 받기 → "나의 포인트에 저장되었습니다" 안내 → 메인 (시연용, 4개 국어) | `feat/roulette` |
 
 
 ### ✅ 완료
@@ -124,7 +125,8 @@ orig/            원본 그대로 (수정 금지 — 비교 기준)
 site/            작업용 복제본 (여기서 수정)
   js/renewal.js           디자인 리뉴얼 (제목줄·메뉴·티켓 등 화면 구성, 축제별 테마)
   js/i18n-content.js      DB 내용 번역 데이터 (자동 생성: python tools/build_i18n_content.py)
-  js/site-fixes.js        원래 사이트 고장 보완 (안내창 함수, 동의 체크박스 모양, 깨진 주소 링크)
+  js/site-fixes.js        원래 사이트 고장 보완 (안내창 함수, 동의 체크박스 모양, 깨진 주소 링크, 시연용 안내)
+  js/lucky-demo.js        행운 룰렛 → 당첨 티켓 → 포인트 받기 → 저장 안내 (시연 주소에서 참여할 때만 site-fixes.js 가 불러옴)
   js/i18n.js              다국어 스크립트 (번역 사전 + 배너 교체)
   js/chatbot-launcher.js  챗봇 버튼 (4개 국어 · QR 첫 화면과 참여 흐름 화면 제외)
   css/renewal.css, fonts/ 리뉴얼 디자인 · 글꼴(Pretendard, Gasoek One)
@@ -246,6 +248,8 @@ node tools/test_chatbot.js
 
 **4. 서버 쪽 처리 (PHP 개발자 몫)**
 - 참여·조회 처리에서 `agree_info=Y` 가 없으면 거부 (화면 검사만으로는 우회 가능)
+- 행운 룰렛·저장 안내(`js/lucky-demo.js`)를 실제 사이트에 쓰려면: 서버가 만드는 당첨 화면에서 `LuckyDemo.start({ amount: 당첨포인트 })` 를 부르고,
+  "나의 포인트에 저장되었습니다" 안내는 **포인트 저장이 끝난 뒤** 띄우도록 연결해야 함 (시연판은 저장 없이 화면만 보여 줌, 화면 아래 "시연용" 문구는 실서버에선 빼기)
 
 ---
 
