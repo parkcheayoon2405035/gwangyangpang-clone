@@ -108,6 +108,18 @@
     };
     hookAjax();
     document.addEventListener('DOMContentLoaded', hookAjax);
+
+    // 위쪽 '설문' 버튼(vote.html): "설문조사 기간이 지났습니다" 안내 대신 만족도 조사 → 당첨 여부 시연 화면 (js/survey-demo.js)
+    if (/(^|\/)vote\.html$/i.test(location.pathname)) {
+      window.err_msg_layer = function () {
+        var go = function () { window.SurveyDemo.start({ home: 'index.html' }); };
+        if (window.SurveyDemo) { go(); return; }
+        var s = document.createElement('script');
+        s.src = SELF_SRC ? SELF_SRC.replace(/site-fixes\.js(\?.*)?$/, 'survey-demo.js') : 'js/survey-demo.js';
+        s.onload = function () { if (window.SurveyDemo) go(); };
+        document.head.appendChild(s);
+      };
+    }
   }
 
   if (typeof window.err_msg_layer !== 'function') {

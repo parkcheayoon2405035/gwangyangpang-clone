@@ -15,6 +15,7 @@
 (function () {
   'use strict';
   if (window.LuckyDemo) return;
+  var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
 
   var T = {
     spinning: { ko: '행운 룰렛을 돌리고 있어요', en: 'Spinning the lucky wheel', ja: 'ラッキールーレットを回しています', zh: '幸运转盘转动中' },
@@ -211,7 +212,17 @@
     layer.appendChild(modal);
     var ok = modal.querySelector('.ld-btn');
     ok.focus();
-    ok.addEventListener('click', function () { location.href = home; });
+    ok.addEventListener('click', function () { nextSurvey(home); });
+  }
+
+  // 의뢰처 요청: 저장 안내 다음 순서로 만족도 조사 → 당첨 여부 (js/survey-demo.js). 못 불러오면 메인으로.
+  function nextSurvey(home) {
+    if (window.SurveyDemo) { window.SurveyDemo.start({ home: home }); return; }
+    var s = document.createElement('script');
+    s.src = SELF_SRC ? SELF_SRC.replace(/lucky-demo\.js(\?.*)?$/, 'survey-demo.js') : 'js/survey-demo.js';
+    s.onload = function () { if (window.SurveyDemo) window.SurveyDemo.start({ home: home }); else location.href = home; };
+    s.onerror = function () { location.href = home; };
+    document.head.appendChild(s);
   }
 
   window.LuckyDemo = { start: start };
