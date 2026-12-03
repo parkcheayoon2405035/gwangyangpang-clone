@@ -20,6 +20,14 @@
   var T = {
     spinning: { ko: '행운 룰렛을 돌리고 있어요', en: 'Spinning the lucky wheel', ja: 'ラッキールーレットを回しています', zh: '幸运转盘转动中' },
     win: { ko: '당첨을 축하합니다!', en: 'Congratulations!', ja: '当選おめでとうございます！', zh: '恭喜您中奖！' },
+    miss: { ko: '꽝', en: 'MISS', ja: 'はずれ', zh: '未中奖' },
+    lose: { ko: '아쉽게도 꽝이에요', en: 'No luck this time', ja: '残念、はずれです', zh: '很遗憾，未中奖' },
+    loseSub: {
+      ko: '다음 기회에 다시 도전해 주세요.',
+      en: 'Better luck next time.',
+      ja: 'また次の機会に挑戦してください。',
+      zh: '下次再来挑战吧。'
+    },
     points: { ko: '포인트', en: 'points', ja: 'ポイント', zh: '积分' },
     exchange: {
       ko: '{place}에서 선물로 교환할 수 있어요',
@@ -47,8 +55,17 @@
     ko: '종합안내 7번 부스', en: 'Booth 7 (Information Center)', ja: '総合案内 7番ブース', zh: '综合咨询 7号展位'
   };
 
-  // 룰렛 칸 (위에서부터 시계 방향). 당첨 금액 칸에서 멈춘다.
-  var SLOTS = [500, 3000, 1000, 10000, 2000, 5000, 1000, 20000];
+  // 룰렛 칸 (위에서부터 시계 방향). 0 = 꽝. 결과 칸 중 하나에서 멈춘다.
+  var SLOTS = [10000, 0, 10000, 0, 10000, 0, 10000, 0];
+  // 당첨 확률 (시연용 임시: 반반). 실제로는 서버가 결과를 정해 start({ amount }) 로 넘긴다 (0 = 꽝).
+  // 발표 때 결과를 고정하려면 주소 끝에 ?roulette=1 (항상 당첨) 또는 ?roulette=0 (항상 꽝)
+  var WIN_AMOUNT = 10000;
+  var WIN_RATE = 0.5;
+  function drawAmount() {
+    var m = location.search.match(/[?&]roulette=([01])(&|$)/);
+    if (m) return m[1] === '1' ? WIN_AMOUNT : 0;
+    return Math.random() < WIN_RATE ? WIN_AMOUNT : 0;
+  }
 
   var CSS =
     '.ld-layer{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
@@ -77,6 +94,8 @@
     '.ld-place{display:block;margin-top:16px;font-size:15px;color:var(--sub,#A9A4B4);word-break:keep-all}' +
     '.ld-check{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--pri,#FF3D8B);color:var(--on-pri,#0E0D12)}' +
     '.ld-check svg{width:34px;height:34px}' +
+    '.ld-check.ld-miss{background:var(--tile-2,#26232E);color:var(--sub,#A9A4B4);border:1px solid var(--line,#34303D)}' +
+    '.ld-lose-sub{margin:0;font-size:17px;line-height:1.5;color:var(--sub,#A9A4B4);word-break:keep-all}' +
     '.ld-btn{all:unset;box-sizing:border-box;display:block;width:100%;height:58px;line-height:58px;border-radius:999px;cursor:pointer;text-align:center;' +
     'background:var(--acc,#D4FF3A);color:var(--on-acc,#0E0D12);font-family:var(--font,inherit);font-size:18px;font-weight:800}' +
     '.ld-btn:focus-visible{outline:3px solid var(--pri,#FF3D8B);outline-offset:3px}' +
@@ -91,7 +110,8 @@
     '@media (prefers-reduced-motion: reduce){.ld-wheel.spin{transition-duration:.01s}.ld-show{animation:none}.ld-dots::after{animation:none;content:"..."}}';
 
   var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var ICON_WALLET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.4" fill="currentColor"/></svg>';
+  var ICON_MISS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 16c1-1.3 2.2-2 3.5-2s2.5.7 3.5 2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>';
+  var ICON_WALLET ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.4" fill="currentColor"/></svg>';
 
   function lang() {
     var l = (window.I18N && window.I18N.lang) || (window.RENEWAL && window.RENEWAL.lang) || 'ko';
@@ -128,9 +148,11 @@
       var c = i % 2;
       parts.push('<path d="M0 0L' + x0 + ' ' + y0 + 'A96 96 0 0 1 ' + x1 + ' ' + y1 + 'Z" fill="' + fills[c] + '" stroke="var(--bg,#0E0D12)" stroke-width="1.5"/>');
       var mid = i * step + step / 2;
+      var label = SLOTS[i] ? fmt(SLOTS[i]) : t('miss');
+      var size = SLOTS[i] ? (SLOTS[i] >= 10000 ? 15 : 16) : (label.length > 3 ? 14 : 19);
       parts.push('<text transform="rotate(' + mid + ') translate(0 -62)" text-anchor="middle" dominant-baseline="middle" ' +
-        'font-family="var(--display,sans-serif)" font-weight="900" font-size="' + (SLOTS[i] >= 10000 ? 15 : 16) + '" fill="' + inks[c] + '">' +
-        fmt(SLOTS[i]) + '</text>');
+        'font-family="var(--display,sans-serif)" font-weight="900" font-size="' + size + '" fill="' + inks[c] + '">' +
+        label + '</text>');
     }
     return '<svg class="ld-wheel" viewBox="-100 -100 200 200" role="img" aria-hidden="true">' +
       '<circle r="99" fill="var(--acc,#D4FF3A)"/>' + parts.join('') + '</svg>';
@@ -143,7 +165,7 @@
   function start(opts) {
     if (document.querySelector('.ld-layer')) return;
     opts = opts || {};
-    var amount = opts.amount || 10000;
+    var amount = (typeof opts.amount === 'number') ? opts.amount : drawAmount();
     var home = opts.home || 'index.html';
     addStyle();
 
@@ -161,14 +183,23 @@
     document.body.appendChild(layer);
     document.documentElement.style.overflow = 'hidden';
 
-    // 당첨 금액 칸의 가운데가 맨 위(바늘)에 오도록 돌린다. 같은 금액 칸이 여럿이면 첫 칸.
-    var idx = SLOTS.indexOf(amount);
-    if (idx < 0) { idx = 3; SLOTS[3] = amount; layer.querySelector('.ld-wheel-box').innerHTML = pointerSVG() + wheelSVG() + '<div class="ld-hub">LUCKY</div>'; }
+    // 결과 칸의 가운데가 맨 위(바늘)에 오도록 돌린다. 같은 결과 칸이 여럿이면 그중 아무 칸에서나 멈춘다.
+    var matches = [];
+    SLOTS.forEach(function (v, i) { if (v === amount) matches.push(i); });
+    if (!matches.length) {   // 칸에 없는 금액(서버가 다른 금액을 준 경우): 첫 당첨 칸을 그 금액으로 바꿔 그린다
+      SLOTS[0] = amount; matches = [0];
+      layer.querySelector('.ld-wheel-box').innerHTML = pointerSVG() + wheelSVG() + '<div class="ld-hub">LUCKY</div>';
+    }
+    var idx = matches[Math.floor(Math.random() * matches.length)];
     var step = 360 / SLOTS.length;
     var target = 360 * 6 + (360 - (idx * step + step / 2));
     var wheel = layer.querySelector('.ld-wheel');
     var done = false;
-    function finish() { if (done) return; done = true; showWin(layer, amount, home); }
+    function finish() {
+      if (done) return; done = true;
+      if (amount > 0) showWin(layer, amount, home);
+      else showLose(layer, home);
+    }
 
     // 한 박자 쉬고 돌린다 (처음 그려진 뒤에 transition 이 걸리도록)
     setTimeout(function () {
@@ -194,6 +225,20 @@
     var btn = stage.querySelector('.ld-btn');
     btn.focus();
     btn.addEventListener('click', function () { showSaved(layer, home); });
+  }
+
+  // 꽝: 포인트 받기·저장 안내 없이 바로 만족도 조사로
+  function showLose(layer, home) {
+    var stage = layer.querySelector('.ld-stage');
+    stage.innerHTML =
+      '<div class="ld-check ld-miss ld-show">' + ICON_MISS + '</div>' +
+      '<h1 class="ld-title ld-show" style="animation-delay:.08s">' + t('lose') + '</h1>' +
+      '<p class="ld-lose-sub ld-show" style="animation-delay:.16s">' + t('loseSub') + '</p>' +
+      '<button type="button" class="ld-btn ld-show" style="animation-delay:.24s">' + t('ok') + '</button>' +
+      '<p class="ld-demo">' + t('demo') + '</p>';
+    var btn = stage.querySelector('.ld-btn');
+    btn.focus();
+    btn.addEventListener('click', function () { nextSurvey(home); });
   }
 
   function showSaved(layer, home) {
